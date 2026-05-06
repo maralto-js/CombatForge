@@ -75,6 +75,7 @@ Comandos Básicos
 Exemplo de Stats
 
 ========== COMBAT STATS ==========
+
 Distância do Spawn: 450 blocos
 Level: 25
 Total de Kills: 142
