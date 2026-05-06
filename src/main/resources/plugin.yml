@@ -1,0 +1,19 @@
+name: NemonicCombat
+version: 1.2.6
+main: com.nemonicrp.combat.NemonicCombatPlugin
+api-version: '1.21'
+description: Sistema de combate RPG — NemonicRP
+authors: [NemonicRP]
+softdepend: [PlaceholderAPI, MythicMobs]
+
+commands:
+  nemoniccombat:
+    description: Gerencia o NemonicCombat
+    permission: nemoniccombat.admin
+    usage: /nemoniccombat <reload|debug <on|off>|status|simulate <mobLv> <playerLv>>
+    aliases: [ncombat]
+
+permissions:
+  nemoniccombat.admin:
+    description: Acesso total ao /nemoniccombat
+    default: op

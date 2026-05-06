@@ -1,0 +1,46 @@
+# NemonicCombat v1.2.6
+# Recarregar: /nemoniccombat reload
+
+# ── Feature toggles ───────────────────────────────────────────────────────────
+enable-mob-damage-scaling:    true
+enable-player-damage-scaling: true
+enable-xp-system:             true
+
+# ── Debug granular (false em produção) ───────────────────────────────────────
+# /nemoniccombat debug on/off alterna todos ao mesmo tempo
+debug:
+  damage-mob:    false   # [NemoDmg]  log por hit de mob→player
+  damage-player: false   # [NemoPDmg] log por hit de player→mob
+  xp:            false   # [NemoXP]   log por kill
+  cleanup:       false   # [Cleanup]  log de limpeza periódica
+
+# ── Balanceamento de dano mob -> player ───────────────────────────────────────
+# Melee  : ignora se GENERIC_ATTACK_DAMAGE base < 0.01 (Damage: 0.001 MythicMobs)
+#          → real: melee-base * clamp(ratio-min, melee-ratio-max, (mobLv/playerLv)^0.8)
+# Ranged : ranged-base * clamp(ratio-min, ranged-ratio-max, (mobLv/playerLv)^0.8)
+# Ranged cobre: flechas de mob, tridentes de mob, fireballs, ThrownPotion (bruxa)
+# NOTA: projéteis de player (skills de classe em PvP) são ignorados pelo MobDamageListener
+damage:
+  melee-base:            60.0
+  melee-ratio-max:        1.4
+  ranged-base:           20.0
+  ranged-ratio-max:       2.0
+  ratio-min:              0.2
+  min-damage-threshold:   1.0  # usado apenas para ranged; melee usa checagem de atributo
+  player-ratio-min:       0.7  # clamp mínimo do scaling player→mob
+  player-ratio-max:       1.5  # clamp máximo do scaling player→mob
+
+# ── Balanceamento de XP ───────────────────────────────────────────────────────
+# XP = floor(base * clamp(ratio-min, ratio-max, (mobLv/playerLv)^1.2) * Q * prop)
+xp:
+  ratio-min:  0.25
+  ratio-max:  3.0
+  per-kill-min: 1
+  per-kill-max: 5000
+
+# ── Performance ───────────────────────────────────────────────────────────────
+performance:
+  player-level-cache-ms: 1000   # TTL do cache de nível de player (ms)
+  mob-level-cache-ms:    60000  # TTL do cache de nível de mob (ms)
+  max-tracked-mobs:      2000   # cap do XpTracker (mobs rastreados simultâneos)
+  debug-rate-limit:      20     # max logs de debug por segundo por listener
