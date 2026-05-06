@@ -69,6 +69,9 @@ Comandos Básicos
 /combatdebug off     → Desativar
 /combatdebug stats   → Ver suas estatísticas
 /combatdebug reload  → Recarregar configs (OP)
+
+---
+
 Exemplo de Stats
 
 ========== COMBAT STATS ==========
