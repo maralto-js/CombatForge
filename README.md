@@ -56,9 +56,11 @@ Sistema completo de combate para Minecraft que calcula ganho de XP baseado em **
 ## 🛠️ Instalação
 
 1. Certifique-se que **MMOCore está instalado**
-2. Baixe o `.jar` do NemonicCombatDebug
+2. Baixe o `.jar` do NemonicCombat
 3. Coloque em `plugins/`
 4. Reinicie: `/reload confirm`
-5. Edite `plugins/NemonicCombatDebug/config.yml`
+5. Edite `plugins/NemonicCombat/config.yml`
 
 ---
+## 📄 Licença
+Este plugin é um software proprietário. É proibida a redistribuição, cópia, modificação ou uso sem autorização explícita do autor. A licença é concedida individualmente por servidor.
