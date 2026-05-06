@@ -96,14 +96,19 @@ nemonircombat.use:
 nemonircombat.admin:
   description: Acesso total
   default: op
+  
 ---
+
 ## 🐛 Debug & Balanceamento
+
 Este plugin foi feito para admins que querem entender e balancear:
 
 📊 Veja exatamente quanto dano cada ataque faz
 📈 Rastreie ganho de XP em tempo real
 🎯 Ajuste multiplicadores sem reiniciar
 🔍 Identifique builds overpowered
+
 ---
+
 ## 📄 Licença
 Este plugin é um software proprietário. É proibida a redistribuição, cópia, modificação ou uso sem autorização explícita do autor. A licença é concedida individualmente por servidor.
