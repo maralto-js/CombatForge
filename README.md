@@ -60,7 +60,46 @@ Sistema completo de combate para Minecraft que calcula ganho de XP baseado em **
 3. Coloque em `plugins/`
 4. Reinicie: `/reload confirm`
 5. Edite `plugins/NemonicCombat/config.yml`
+---
+## 📖 Como Usar
 
+Comandos Básicos
+
+/combatdebug on      → Ativar monitoramento de combate
+/combatdebug off     → Desativar
+/combatdebug stats   → Ver suas estatísticas
+/combatdebug reload  → Recarregar configs (OP)
+Exemplo de Stats
+
+========== COMBAT STATS ==========
+Distância do Spawn: 450 blocos
+Level: 25
+Total de Kills: 142
+
+XP Ganho (últimos 10 kills): 850 XP
+Dano Melee Médio: 12.5
+Dano Ranged Médio: 8.3
+
+Dano Recebido Total: 125
+Mobs Destruídos: 142
+---
+## 🔐 Permissões
+
+nemonircombat.use:
+  description: Usar /combatdebug
+  default: true
+
+nemonircombat.admin:
+  description: Acesso total
+  default: op
+---
+## 🐛 Debug & Balanceamento
+Este plugin foi feito para admins que querem entender e balancear:
+
+📊 Veja exatamente quanto dano cada ataque faz
+📈 Rastreie ganho de XP em tempo real
+🎯 Ajuste multiplicadores sem reiniciar
+🔍 Identifique builds overpowered
 ---
 ## 📄 Licença
 Este plugin é um software proprietário. É proibida a redistribuição, cópia, modificação ou uso sem autorização explícita do autor. A licença é concedida individualmente por servidor.
