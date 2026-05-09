@@ -1,20 +1,8 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  org.bukkit.entity.Entity
- *  org.bukkit.entity.LivingEntity
- *  org.bukkit.entity.Player
- *  org.bukkit.entity.Projectile
- *  org.bukkit.event.EventHandler
- *  org.bukkit.event.EventPriority
- *  org.bukkit.event.Listener
- *  org.bukkit.event.entity.EntityDamageByEntityEvent
- */
 package com.nemonicrp.combat.listeners;
 
 import com.nemonicrp.combat.NemonicCombatPlugin;
 import com.nemonicrp.combat.config.PluginConfig;
+import com.nemonicrp.combat.hooks.MythicMobsHook;
 import com.nemonicrp.combat.util.CombatStats;
 import com.nemonicrp.combat.util.LevelUtil;
 import org.bukkit.entity.Entity;
@@ -25,69 +13,73 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.projectiles.ProjectileSource;
 
-public class PlayerDamageListener
-implements Listener {
+public class PlayerDamageListener implements Listener {
+
     private final PluginConfig config;
     private final NemonicCombatPlugin plugin;
     private final CombatStats stats;
+    private final MythicMobsHook mythicHook;
     private long debugWindow = 0L;
     private int debugCount = 0;
 
-    public PlayerDamageListener(PluginConfig config, NemonicCombatPlugin plugin, CombatStats stats) {
+    public PlayerDamageListener(PluginConfig config, NemonicCombatPlugin plugin, CombatStats stats, MythicMobsHook mythicHook) {
         this.config = config;
         this.plugin = plugin;
         this.stats = stats;
+        this.mythicHook = mythicHook;
     }
 
-    @EventHandler(priority=EventPriority.LOWEST, ignoreCancelled=true)
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onPlayerDamageMob(EntityDamageByEntityEvent event) {
-        Player attacker;
-        if (!this.config.isPlayerDamageEnabled()) {
-            return;
-        }
+        if (!config.isPlayerDamageEnabled()) return;
+
         Entity entity = event.getEntity();
-        if (!(entity instanceof LivingEntity)) {
-            return;
-        }
-        LivingEntity victim = (LivingEntity)entity;
-        if (victim instanceof Player) {
-            return;
-        }
-        Entity entity2 = event.getDamager();
-        if (entity2 instanceof Player) {
-            Player p;
-            attacker = p = (Player)entity2;
-        } else {
-            Projectile proj;
-            entity2 = event.getDamager();
-            if (entity2 instanceof Projectile && (entity2 = (proj = (Projectile)entity2).getShooter()) instanceof Player) {
-                Player p;
-                attacker = p = (Player)entity2;
+        if (!(entity instanceof LivingEntity victim) || victim instanceof Player) return;
+
+        Player attacker;
+        Entity damager = event.getDamager();
+        if (damager instanceof Player p) {
+            attacker = p;
+        } else if (damager instanceof Projectile proj) {
+            // getShooter() retorna ProjectileSource — não é diretamente um Entity
+            ProjectileSource shooter = proj.getShooter();
+            if (shooter instanceof Player p) {
+                attacker = p;
             } else {
                 return;
             }
-        }
-        int playerLevel = LevelUtil.getPlayerLevel(attacker);
-        int mobLevel = LevelUtil.getMobLevel(victim);
-        if (playerLevel <= 1 || mobLevel <= 1) {
+        } else {
             return;
         }
-        double ratio = Math.pow((double)playerLevel / (double)mobLevel, 0.5);
-        ratio = Math.max(this.config.getPlayerRatioMin(), Math.min(this.config.getPlayerRatioMax(), ratio));
+
+        int playerLevel = LevelUtil.getPlayerLevel(attacker);
+        int mobLevel = LevelUtil.getMobLevel(victim);
+        if (playerLevel <= 1 || mobLevel <= 1) return;
+
+        double ratio = Math.pow((double) playerLevel / (double) mobLevel, 0.5);
+        ratio = Math.max(config.getPlayerRatioMin(), Math.min(config.getPlayerRatioMax(), ratio));
         event.setDamage(event.getDamage() * ratio);
-        this.stats.playerHits.incrementAndGet();
-        if (this.config.isDebugDamagePlayer() && this.canDebugLog()) {
-            this.plugin.getLogger().info(String.format("[NemoPDmg] %s Lv.%d -> %s Lv.%d | ratio=%.2f | damage=%.1f", attacker.getName(), playerLevel, victim.getType().name(), mobLevel, ratio, event.getDamage()));
+        stats.playerHits.incrementAndGet();
+
+        if (config.isDebugDamagePlayer() && canDebugLog()) {
+            String mobName = (mythicHook != null && mythicHook.isMythicMob(victim))
+                ? mythicHook.getMythicMobId(victim).orElse(victim.getType().name())
+                : victim.getType().name();
+            plugin.getLogger().info(String.format(
+                "[NemoPDmg] %s Lv.%d -> %s Lv.%d | ratio=%.2f | damage=%.1f",
+                attacker.getName(), playerLevel, mobName, mobLevel, ratio, event.getDamage()
+            ));
         }
     }
 
     private boolean canDebugLog() {
         long now = System.currentTimeMillis();
-        if (now - this.debugWindow > 1000L) {
-            this.debugWindow = now;
-            this.debugCount = 0;
+        if (now - debugWindow > 1000L) {
+            debugWindow = now;
+            debugCount = 0;
         }
-        return this.debugCount++ < this.config.getDebugRateLimit();
+        return debugCount++ < config.getDebugRateLimit();
     }
 }

@@ -26,7 +26,7 @@ public class XpTracker {
         if (!this.damageMap.containsKey(mobId) && this.damageMap.size() >= this.maxTrackedMobs) {
             return;
         }
-        this.damageMap.computeIfAbsent(mobId, k -> new ConcurrentHashMap()).merge(playerId, damage, Double::sum);
+        this.damageMap.computeIfAbsent(mobId, k -> new ConcurrentHashMap<>()).merge(playerId, damage, Double::sum);
         this.timestampMap.put(mobId, System.currentTimeMillis());
     }
 
@@ -39,7 +39,7 @@ public class XpTracker {
     public int cleanupStale(long maxAgeMs) {
         long cutoff = System.currentTimeMillis() - maxAgeMs;
         int removed = 0;
-        for (UUID mobId : new ArrayList(this.timestampMap.keySet())) {
+        for (UUID mobId : new ArrayList<>(this.timestampMap.keySet())) {
             Long ts = this.timestampMap.get(mobId);
             if (ts == null || ts >= cutoff) continue;
             this.timestampMap.remove(mobId);

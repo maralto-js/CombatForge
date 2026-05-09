@@ -1,43 +1,40 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  net.kyori.adventure.text.Component
- *  net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
- *  org.bukkit.entity.EntityType
- *  org.bukkit.entity.LivingEntity
- */
 package com.nemonicrp.combat.util;
 
+import com.nemonicrp.combat.config.PluginConfig;
+import com.nemonicrp.combat.hooks.MythicMobsHook;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 
 public final class MobUtil {
-    private MobUtil() {
-    }
+
+    private MobUtil() {}
 
     public static double getMobQuality(LivingEntity mob) {
-        Component component;
-        String name = mob.getCustomName();
-        if (name == null && (component = mob.customName()) != null) {
-            name = PlainTextComponentSerializer.plainText().serialize(component);
-        }
+        Component component = mob.customName();
+        String name = component != null ? PlainTextComponentSerializer.plainText().serialize(component) : null;
         if (name != null) {
-            if (name.contains("[Evento]")) {
-                return 3.0;
-            }
-            if (name.contains("[Boss]")) {
-                return 2.5;
-            }
-            if (name.contains("ELITE")) {
-                return 1.5;
-            }
+            if (name.contains("[Evento]")) return 3.0;
+            if (name.contains("[Boss]")) return 2.5;
+            if (name.contains("ELITE")) return 1.5;
         }
         return 1.0;
     }
 
+    /**
+     * Retorna o XP base do mob, priorizando a tabela de MythicMobs quando disponível.
+     * Para mobs vanilla ou quando MM não estiver ativo, usa o switch de EntityType.
+     */
+    public static int getMobBaseXp(LivingEntity mob, MythicMobsHook hook, PluginConfig config) {
+        if (hook != null && hook.isMythicMob(mob)) {
+            String id = hook.getMythicMobId(mob).orElse("default");
+            return config.getMythicMobXp(id);
+        }
+        return getMobBaseXp(mob.getType());
+    }
+
+    /** Overload para EntityType (mantém compatibilidade com /simulate e código legado). */
     public static int getMobBaseXp(EntityType type) {
         return switch (type) {
             case EntityType.ZOMBIE -> 150;
@@ -78,7 +75,16 @@ public final class MobUtil {
 
     public static boolean isPassiveMob(EntityType type) {
         return switch (type) {
-            case EntityType.COW, EntityType.PIG, EntityType.SHEEP, EntityType.CHICKEN, EntityType.RABBIT, EntityType.HORSE, EntityType.DONKEY, EntityType.MULE, EntityType.CAT, EntityType.WOLF, EntityType.OCELOT, EntityType.PARROT, EntityType.FOX, EntityType.TURTLE, EntityType.AXOLOTL, EntityType.GOAT, EntityType.FROG, EntityType.CAMEL, EntityType.SNIFFER, EntityType.VILLAGER, EntityType.WANDERING_TRADER, EntityType.IRON_GOLEM, EntityType.SNOW_GOLEM, EntityType.BAT, EntityType.SQUID, EntityType.GLOW_SQUID, EntityType.DOLPHIN, EntityType.COD, EntityType.SALMON, EntityType.TROPICAL_FISH, EntityType.PUFFERFISH, EntityType.BEE, EntityType.STRIDER, EntityType.ALLAY, EntityType.TADPOLE, EntityType.ARMOR_STAND -> true;
+            case EntityType.COW, EntityType.PIG, EntityType.SHEEP, EntityType.CHICKEN,
+                 EntityType.RABBIT, EntityType.HORSE, EntityType.DONKEY, EntityType.MULE,
+                 EntityType.CAT, EntityType.WOLF, EntityType.OCELOT, EntityType.PARROT,
+                 EntityType.FOX, EntityType.TURTLE, EntityType.AXOLOTL, EntityType.GOAT,
+                 EntityType.FROG, EntityType.CAMEL, EntityType.SNIFFER, EntityType.VILLAGER,
+                 EntityType.WANDERING_TRADER, EntityType.IRON_GOLEM, EntityType.SNOW_GOLEM,
+                 EntityType.BAT, EntityType.SQUID, EntityType.GLOW_SQUID, EntityType.DOLPHIN,
+                 EntityType.COD, EntityType.SALMON, EntityType.TROPICAL_FISH, EntityType.PUFFERFISH,
+                 EntityType.BEE, EntityType.STRIDER, EntityType.ALLAY, EntityType.TADPOLE,
+                 EntityType.ARMOR_STAND -> true;
             default -> false;
         };
     }

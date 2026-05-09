@@ -1,17 +1,6 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  me.clip.placeholderapi.PlaceholderAPI
- *  net.kyori.adventure.text.Component
- *  net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
- *  org.bukkit.Bukkit
- *  org.bukkit.entity.EntityType
- *  org.bukkit.entity.LivingEntity
- *  org.bukkit.entity.Player
- */
 package com.nemonicrp.combat.util;
 
+import com.nemonicrp.combat.hooks.MythicMobsHook;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
@@ -25,17 +14,22 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 
 public final class LevelUtil {
+
     private static boolean papiAvailable = false;
-    private static final ConcurrentHashMap<UUID, long[]> playerLevelCache = new ConcurrentHashMap();
-    private static final ConcurrentHashMap<UUID, long[]> mobLevelCache = new ConcurrentHashMap();
-    private static long playerCacheTtl = 1000L;
+    private static MythicMobsHook mythicHook = null;
+    private static final ConcurrentHashMap<UUID, long[]> playerLevelCache = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<UUID, long[]> mobLevelCache = new ConcurrentHashMap<>();
+    private static long playerCacheTtl = 3000L;
     private static long mobCacheTtl = 60000L;
 
-    private LevelUtil() {
-    }
+    private LevelUtil() {}
 
     public static void init() {
         papiAvailable = Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null;
+    }
+
+    public static void setMythicHook(MythicMobsHook hook) {
+        mythicHook = hook;
     }
 
     public static void setPlayerCacheTtl(long ms) {
@@ -50,23 +44,19 @@ public final class LevelUtil {
         UUID id = player.getUniqueId();
         long[] cached = playerLevelCache.get(id);
         if (cached != null && System.currentTimeMillis() - cached[1] < playerCacheTtl) {
-            return (int)cached[0];
+            return (int) cached[0];
         }
-        int level = LevelUtil.fetchPlayerLevel(player);
+        int level = fetchPlayerLevel(player);
         playerLevelCache.put(id, new long[]{level, System.currentTimeMillis()});
         return level;
     }
 
     private static int fetchPlayerLevel(Player player) {
-        if (!papiAvailable) {
-            return 1;
-        }
-        String raw = PlaceholderAPI.setPlaceholders((Player)player, (String)"%mmocore_level%");
+        if (!papiAvailable) return 1;
+        String raw = PlaceholderAPI.setPlaceholders(player, "%mmocore_level%");
         try {
-            int lvl = Integer.parseInt(raw.trim());
-            return Math.max(1, lvl);
-        }
-        catch (NumberFormatException e) {
+            return Math.max(1, Integer.parseInt(raw.trim()));
+        } catch (NumberFormatException e) {
             return 1;
         }
     }
@@ -79,35 +69,43 @@ public final class LevelUtil {
         UUID id = mob.getUniqueId();
         long[] cached = mobLevelCache.get(id);
         if (cached != null && System.currentTimeMillis() - cached[1] < mobCacheTtl) {
-            return (int)cached[0];
+            return (int) cached[0];
         }
-        int level = LevelUtil.computeMobLevel(mob);
+        int level = computeMobLevel(mob);
         mobLevelCache.put(id, new long[]{level, System.currentTimeMillis()});
         return level;
     }
 
     private static int computeMobLevel(LivingEntity mob) {
-        int start;
-        int end;
-        int idx;
-        Component component;
-        String name = mob.getCustomName();
-        if (name == null && (component = mob.customName()) != null) {
-            name = PlainTextComponentSerializer.plainText().serialize(component);
+        // 1. MythicMobs level — autoritativo para custom mobs
+        if (mythicHook != null && mythicHook.isMythicMob(mob)) {
+            int level = mythicHook.getMythicMobLevel(mob);
+            if (level >= 1) return level;
         }
-        if (name != null && (idx = name.indexOf("Lv.")) >= 0 && (end = name.indexOf(93, start = idx + 3)) > start) {
-            String numPart = name.substring(start, end).replaceAll("\u00a7.", "").replaceAll("<[^>]+>", "").trim();
-            try {
-                int lvl = Integer.parseInt(numPart);
-                if (lvl >= 1) {
-                    return lvl;
+
+        // 2. Custom name tag no formato [Lv.X]
+        Component component = mob.customName();
+        String name = component != null ? PlainTextComponentSerializer.plainText().serialize(component) : null;
+        if (name != null) {
+            int idx = name.indexOf("Lv.");
+            if (idx >= 0) {
+                int start = idx + 3;
+                int end = name.indexOf(']', start);
+                if (end > start) {
+                    String numPart = name.substring(start, end)
+                        .replaceAll("§.", "")
+                        .replaceAll("<[^>]+>", "")
+                        .trim();
+                    try {
+                        int lvl = Integer.parseInt(numPart);
+                        if (lvl >= 1) return lvl;
+                    } catch (NumberFormatException ignored) {}
                 }
             }
-            catch (NumberFormatException numberFormatException) {
-                // empty catch block
-            }
         }
-        return LevelUtil.getNonMMLevel(mob.getType());
+
+        // 3. Fallback por EntityType vanilla
+        return getNonMMLevel(mob.getType());
     }
 
     public static void invalidateMobLevel(UUID mobId) {
@@ -119,15 +117,17 @@ public final class LevelUtil {
         int removed = 0;
         Iterator<Map.Entry<UUID, long[]>> playerIt = playerLevelCache.entrySet().iterator();
         while (playerIt.hasNext()) {
-            if (now - playerIt.next().getValue()[1] <= playerCacheTtl * 10L) continue;
-            playerIt.remove();
-            ++removed;
+            if (now - playerIt.next().getValue()[1] > playerCacheTtl * 10L) {
+                playerIt.remove();
+                removed++;
+            }
         }
         Iterator<Map.Entry<UUID, long[]>> mobIt = mobLevelCache.entrySet().iterator();
         while (mobIt.hasNext()) {
-            if (now - mobIt.next().getValue()[1] <= mobCacheTtl * 2L) continue;
-            mobIt.remove();
-            ++removed;
+            if (now - mobIt.next().getValue()[1] > mobCacheTtl * 2L) {
+                mobIt.remove();
+                removed++;
+            }
         }
         return removed;
     }
@@ -150,9 +150,13 @@ public final class LevelUtil {
             case EntityType.SLIME -> 1;
             case EntityType.PHANTOM -> 5;
             case EntityType.VEX -> 8;
-            case EntityType.BLAZE, EntityType.GHAST, EntityType.MAGMA_CUBE, EntityType.PIGLIN, EntityType.ZOMBIFIED_PIGLIN, EntityType.HOGLIN, EntityType.ZOGLIN -> 10;
-            case EntityType.GUARDIAN, EntityType.SHULKER, EntityType.PILLAGER, EntityType.VINDICATOR -> 15;
-            case EntityType.ELDER_GUARDIAN, EntityType.RAVAGER, EntityType.EVOKER, EntityType.ILLUSIONER -> 20;
+            case EntityType.BLAZE, EntityType.GHAST, EntityType.MAGMA_CUBE,
+                 EntityType.PIGLIN, EntityType.ZOMBIFIED_PIGLIN, EntityType.HOGLIN,
+                 EntityType.ZOGLIN -> 10;
+            case EntityType.GUARDIAN, EntityType.SHULKER, EntityType.PILLAGER,
+                 EntityType.VINDICATOR -> 15;
+            case EntityType.ELDER_GUARDIAN, EntityType.RAVAGER, EntityType.EVOKER,
+                 EntityType.ILLUSIONER -> 20;
             case EntityType.WARDEN -> 35;
             case EntityType.WITHER -> 30;
             case EntityType.ENDER_DRAGON -> 50;

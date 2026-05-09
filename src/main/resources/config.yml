@@ -40,7 +40,44 @@ xp:
 
 # ── Performance ───────────────────────────────────────────────────────────────
 performance:
-  player-level-cache-ms: 1000   # TTL do cache de nível de player (ms)
+  player-level-cache-ms: 3000   # TTL do cache de nível de player (ms) — 3s é suficiente em combate
   mob-level-cache-ms:    60000  # TTL do cache de nível de mob (ms)
   max-tracked-mobs:      2000   # cap do XpTracker (mobs rastreados simultâneos)
   debug-rate-limit:      20     # max logs de debug por segundo por listener
+
+# ── MythicMobs ────────────────────────────────────────────────────────────────
+# XP base para mobs MythicMobs (pelo internalName — case-sensitive)
+# 'default' é o fallback para mobs não listados aqui
+# Exemplo: MyDungeon_Boss: 3000
+mythic-mobs:
+  mob-xp-table:
+    # ── Goblins ──────────────────────────────────────────────────────────────
+    Goblin_Warrior:    120
+    Goblin_Assassin:   150
+    Goblin_Archer:     100
+    Goblin_Shaman:     180
+    # ── Anões ────────────────────────────────────────────────────────────────
+    Dwarf_Knight:      300
+    Dwarf_Huntsman:    250
+    Dwarf_Cleric:      350
+    Dwarf_Blacksmith:  280
+    # ── Dragões ──────────────────────────────────────────────────────────────
+    Terravore_Drake:        800
+    Skywhisper_Wyvern:     1000
+    Flarewing_Dragon:      2000
+    Celestial_Thunderlord: 3000
+    # ── Cripta (dungeon) ─────────────────────────────────────────────────────
+    SkeletonWarrior:         200
+    Wraith:                  250
+    NecromancerApprentice:   300
+    GuardianSkeleton:        220
+    SkeletonKing:           2500
+    # ── Zona 1 (bandidos/ruínas) ─────────────────────────────────────────────
+    NEMO_Z1_BandidoEspadachim:  130
+    NEMO_Z1_BandidoArqueiro:    110
+    NEMO_BOSS_CapitaoBandido:  1500
+    NEMO_Z1_GuardaRuina:        150
+    NEMO_Z1_EspiritoRuina:      180
+    NEMO_BOSS_GuardiaoDaRuina: 1800
+    # ── Fallback para mobs não listados ──────────────────────────────────────
+    default: 500

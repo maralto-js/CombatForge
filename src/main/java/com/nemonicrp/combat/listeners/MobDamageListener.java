@@ -18,6 +18,7 @@ package com.nemonicrp.combat.listeners;
 
 import com.nemonicrp.combat.NemonicCombatPlugin;
 import com.nemonicrp.combat.config.PluginConfig;
+import com.nemonicrp.combat.hooks.MythicMobsHook;
 import com.nemonicrp.combat.util.CombatStats;
 import com.nemonicrp.combat.util.LevelUtil;
 import org.bukkit.attribute.Attribute;
@@ -37,13 +38,15 @@ implements Listener {
     private final PluginConfig config;
     private final NemonicCombatPlugin plugin;
     private final CombatStats stats;
+    private final MythicMobsHook mythicHook;
     private long debugWindow = 0L;
     private int debugCount = 0;
 
-    public MobDamageListener(PluginConfig config, NemonicCombatPlugin plugin, CombatStats stats) {
+    public MobDamageListener(PluginConfig config, NemonicCombatPlugin plugin, CombatStats stats, MythicMobsHook mythicHook) {
         this.config = config;
         this.plugin = plugin;
         this.stats = stats;
+        this.mythicHook = mythicHook;
     }
 
     @EventHandler(priority=EventPriority.NORMAL, ignoreCancelled=true)
@@ -82,7 +85,7 @@ implements Listener {
         } else {
             return;
         }
-        if (!ranged && (atk = realMob.getAttribute(Attribute.GENERIC_ATTACK_DAMAGE)) != null && atk.getBaseValue() < 0.01 && Math.abs(event.getDamage() - atk.getValue()) < 0.5) {
+        if (!ranged && (atk = realMob.getAttribute(Attribute.ATTACK_DAMAGE)) != null && atk.getBaseValue() < 0.01 && Math.abs(event.getDamage() - atk.getValue()) < 0.5) {
             this.stats.mobHitsSkipped.incrementAndGet();
             return;
         }
@@ -103,7 +106,10 @@ implements Listener {
         event.setDamage(scaledDamage);
         this.stats.mobHits.incrementAndGet();
         if (this.config.isDebugDamageMob() && this.canDebugLog()) {
-            this.plugin.getLogger().info(String.format("[NemoDmg] %s Lv.%d -> %s Lv.%d | %s | ratio=%.2f | raw=%.1f | final=%.1f", realMob.getType().name(), mobLevel, victim.getName(), playerLevel, ranged ? "ranged" : "melee", ratio, scaledDamage, event.getFinalDamage()));
+            String mobName = (mythicHook != null && mythicHook.isMythicMob(realMob))
+                ? mythicHook.getMythicMobId(realMob).orElse(realMob.getType().name())
+                : realMob.getType().name();
+            this.plugin.getLogger().info(String.format("[NemoDmg] %s Lv.%d -> %s Lv.%d | %s | ratio=%.2f | raw=%.1f | final=%.1f", mobName, mobLevel, victim.getName(), playerLevel, ranged ? "ranged" : "melee", ratio, scaledDamage, event.getFinalDamage()));
         }
     }
 
