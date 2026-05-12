@@ -1,10 +1,10 @@
 package com.nemonicrp.combat.commands;
 
 import com.nemonicrp.combat.NemonicCombatPlugin;
+import com.nemonicrp.combat.config.MobsConfig;
 import com.nemonicrp.combat.config.PluginConfig;
 import com.nemonicrp.combat.util.CombatStats;
 import com.nemonicrp.combat.util.LevelUtil;
-import com.nemonicrp.combat.util.MobUtil;
 import com.nemonicrp.combat.util.XpTracker;
 import java.util.List;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -20,13 +20,15 @@ public class CombatCommandHandler implements CommandExecutor, TabCompleter {
 
     private final NemonicCombatPlugin plugin;
     private final PluginConfig cfg;
+    private final MobsConfig mobsConfig;
     private final CombatStats stats;
     private final XpTracker xpTracker;
 
     public CombatCommandHandler(NemonicCombatPlugin plugin, PluginConfig cfg,
-                                CombatStats stats, XpTracker xpTracker) {
+                                MobsConfig mobsConfig, CombatStats stats, XpTracker xpTracker) {
         this.plugin = plugin;
         this.cfg = cfg;
+        this.mobsConfig = mobsConfig;
         this.stats = stats;
         this.xpTracker = xpTracker;
     }
@@ -45,9 +47,11 @@ public class CombatCommandHandler implements CommandExecutor, TabCompleter {
             case "reload" -> {
                 plugin.reloadConfig();
                 cfg.reload(plugin.getConfig());
+                mobsConfig.reload(plugin.loadMobsYml(), plugin.getLogger());
                 xpTracker.setMaxTrackedMobs(cfg.getMaxTrackedMobs());
                 LevelUtil.setPlayerCacheTtl(cfg.getPlayerLevelCacheMs());
                 LevelUtil.setMobCacheTtl(cfg.getMobLevelCacheMs());
+                plugin.clearMythicWarnings();
                 String msg = "Recarregado | mob-dmg=" + cfg.isMobDamageEnabled()
                     + " | player-dmg=" + cfg.isPlayerDamageEnabled()
                     + " | xp=" + cfg.isXpEnabled()
@@ -90,11 +94,11 @@ public class CombatCommandHandler implements CommandExecutor, TabCompleter {
                     + " max=" + cfg.getMeleeRatioMax()));
                 sender.sendMessage(MM.deserialize("  <gray>Ranged: <white>base=" + cfg.getRangedBase()
                     + " max=" + cfg.getRangedRatioMax()));
-                sender.sendMessage(MM.deserialize("  <gray>Métricas: <white>mob-hits=" + stats.mobHits.get()
-                    + " skipped=" + stats.mobHitsSkipped.get()
-                    + " player-hits=" + stats.playerHits.get()));
-                sender.sendMessage(MM.deserialize("  <gray>Kills: <white>" + stats.killsTracked.get()
-                    + " <gray>| XP total: <white>" + stats.xpDistributed.get()));
+                sender.sendMessage(MM.deserialize("  <gray>Métricas: <white>mob-hits=" + stats.getMobHits()
+                    + " skipped=" + stats.getMobHitsSkipped()
+                    + " player-hits=" + stats.getPlayerHits()));
+                sender.sendMessage(MM.deserialize("  <gray>Kills: <white>" + stats.getKillsTracked()
+                    + " <gray>| XP total: <white>" + stats.getXpDistributed()));
                 sender.sendMessage(MM.deserialize("  <gray>XpTracker: <white>"
                     + xpTracker.trackedMobs() + "/" + cfg.getMaxTrackedMobs() + " mobs"));
                 sender.sendMessage(MM.deserialize("  <gray>LevelCache: <white>players="
@@ -110,25 +114,30 @@ public class CombatCommandHandler implements CommandExecutor, TabCompleter {
                     int playerLv = Integer.parseInt(args[2]);
                     if (mobLv < 1 || playerLv < 1) throw new NumberFormatException();
 
-                    double rawRatio = Math.pow((double) mobLv / playerLv, 0.8);
+                    double rawRatio = Math.pow((double) mobLv / playerLv, PluginConfig.MOB_DAMAGE_EXPONENT);
                     double meleeR = Math.max(cfg.getRatioMin(), Math.min(cfg.getMeleeRatioMax(), rawRatio));
                     double rangedR = Math.max(cfg.getRatioMin(), Math.min(cfg.getRangedRatioMax(), rawRatio));
                     double melee = cfg.getMeleeBase() * meleeR;
                     double ranged = cfg.getRangedBase() * rangedR;
-                    double xpRatio = Math.pow((double) mobLv / playerLv, 1.2);
+                    double xpRatio = Math.pow((double) mobLv / playerLv, PluginConfig.XP_RATIO_EXPONENT);
                     xpRatio = Math.max(cfg.getXpRatioMin(), Math.min(cfg.getXpRatioMax(), xpRatio));
-                    int xpZombie = (int) Math.floor(MobUtil.getMobBaseXp(EntityType.ZOMBIE) * xpRatio);
-                    int xpSkeleton = (int) Math.floor(MobUtil.getMobBaseXp(EntityType.SKELETON) * xpRatio);
-                    int xpWitch = (int) Math.floor(MobUtil.getMobBaseXp(EntityType.WITCH) * xpRatio);
-                    double pRatio = Math.pow((double) playerLv / mobLv, 0.5);
+                    double pRatio = Math.pow((double) playerLv / mobLv, PluginConfig.PLAYER_DAMAGE_EXPONENT);
                     pRatio = Math.max(cfg.getPlayerRatioMin(), Math.min(cfg.getPlayerRatioMax(), pRatio));
 
                     sender.sendMessage(MM.deserialize("<gold>[Simulate] <white>Mob Lv." + mobLv + " vs Player Lv." + playerLv));
                     sender.sendMessage(MM.deserialize(String.format("  <gray>Mob→Player Melee : <white>%.1f×%.2f = <yellow>%.1f dmg", cfg.getMeleeBase(), meleeR, melee)));
                     sender.sendMessage(MM.deserialize(String.format("  <gray>Mob→Player Ranged: <white>%.1f×%.2f = <yellow>%.1f dmg", cfg.getRangedBase(), rangedR, ranged)));
                     sender.sendMessage(MM.deserialize(String.format("  <gray>Player→Mob ratio : <white>×%.2f <gray>(clamp %.1f–%.1f)", pRatio, cfg.getPlayerRatioMin(), cfg.getPlayerRatioMax())));
-                    sender.sendMessage(MM.deserialize(String.format("  <gray>XP ratio         : <white>×%.3f", xpRatio)));
-                    sender.sendMessage(MM.deserialize(String.format("  <gray>XP zombie=<yellow>%d <gray>skeleton=<yellow>%d <gray>witch=<yellow>%d", xpZombie, xpSkeleton, xpWitch)));
+                    sender.sendMessage(MM.deserialize(String.format("  <gray>XP ratio         : <white>×%.3f <gray>(clamp %.2f–%.1f)", xpRatio, cfg.getXpRatioMin(), cfg.getXpRatioMax())));
+                    sender.sendMessage(MM.deserialize("  <gray>XP exemplos <dark_gray>(base × xp-ratio × elite | cap " + cfg.getXpPerKillMax() + "):"));
+                    for (EntityType et : new EntityType[]{ EntityType.ZOMBIE, EntityType.ENDERMAN, EntityType.WARDEN, EntityType.WITHER, EntityType.ENDER_DRAGON }) {
+                        int base = mobsConfig.getVanillaBaseXp(et);
+                        double elite = mobsConfig.getVanillaEliteMultiplier(et);
+                        int xp = Math.max(cfg.getXpPerKillMin(), Math.min(cfg.getXpPerKillMax(), (int) Math.floor(base * xpRatio * elite)));
+                        String eliteTag = elite > 1.0 ? String.format(" <green>×%.1f</green>", elite) : "";
+                        sender.sendMessage(MM.deserialize(
+                            "    <gray>" + et.name().toLowerCase() + " <dark_gray>base=" + base + eliteTag + String.format(" <gray>→ <yellow>%d xp", xp)));
+                    }
                 } catch (NumberFormatException e) {
                     sender.sendMessage(MM.deserialize("<red>Números inválidos. Uso: /nemoniccombat simulate <mobLv> <playerLv>"));
                 }

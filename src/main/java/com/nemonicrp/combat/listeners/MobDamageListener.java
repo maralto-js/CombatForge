@@ -1,25 +1,10 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  org.bukkit.attribute.Attribute
- *  org.bukkit.attribute.AttributeInstance
- *  org.bukkit.entity.Entity
- *  org.bukkit.entity.LivingEntity
- *  org.bukkit.entity.Player
- *  org.bukkit.entity.Projectile
- *  org.bukkit.event.EventHandler
- *  org.bukkit.event.EventPriority
- *  org.bukkit.event.Listener
- *  org.bukkit.event.entity.EntityDamageByEntityEvent
- *  org.bukkit.projectiles.ProjectileSource
- */
 package com.nemonicrp.combat.listeners;
 
 import com.nemonicrp.combat.NemonicCombatPlugin;
 import com.nemonicrp.combat.config.PluginConfig;
 import com.nemonicrp.combat.hooks.MythicMobsHook;
 import com.nemonicrp.combat.util.CombatStats;
+import com.nemonicrp.combat.util.DebugRateLimiter;
 import com.nemonicrp.combat.util.LevelUtil;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -39,8 +24,7 @@ implements Listener {
     private final NemonicCombatPlugin plugin;
     private final CombatStats stats;
     private final MythicMobsHook mythicHook;
-    private long debugWindow = 0L;
-    private int debugCount = 0;
+    private final DebugRateLimiter debugRateLimiter = new DebugRateLimiter();
 
     public MobDamageListener(PluginConfig config, NemonicCombatPlugin plugin, CombatStats stats, MythicMobsHook mythicHook) {
         this.config = config;
@@ -86,11 +70,11 @@ implements Listener {
             return;
         }
         if (!ranged && (atk = realMob.getAttribute(Attribute.ATTACK_DAMAGE)) != null && atk.getBaseValue() < 0.01 && Math.abs(event.getDamage() - atk.getValue()) < 0.5) {
-            this.stats.mobHitsSkipped.incrementAndGet();
+            this.stats.incrementMobHitsSkipped();
             return;
         }
         if (event.getDamage() <= this.config.getMinDamageThreshold()) {
-            this.stats.mobHitsSkipped.incrementAndGet();
+            this.stats.incrementMobHitsSkipped();
             return;
         }
         int playerLevel = LevelUtil.getPlayerLevel(victim);
@@ -98,14 +82,14 @@ implements Listener {
         if (mobLevel < 1) {
             mobLevel = 1;
         }
-        double rawRatio = Math.pow((double)mobLevel / (double)playerLevel, 0.8);
+        double rawRatio = Math.pow((double)mobLevel / (double)playerLevel, PluginConfig.MOB_DAMAGE_EXPONENT);
         double ratioMax = ranged ? this.config.getRangedRatioMax() : this.config.getMeleeRatioMax();
         double ratio = Math.max(this.config.getRatioMin(), Math.min(ratioMax, rawRatio));
         double base = ranged ? this.config.getRangedBase() : this.config.getMeleeBase();
         double scaledDamage = base * ratio;
         event.setDamage(scaledDamage);
-        this.stats.mobHits.incrementAndGet();
-        if (this.config.isDebugDamageMob() && this.canDebugLog()) {
+        this.stats.incrementMobHits();
+        if (this.config.isDebugDamageMob() && debugRateLimiter.canLog(config.getDebugRateLimit())) {
             String mobName = (mythicHook != null && mythicHook.isMythicMob(realMob))
                 ? mythicHook.getMythicMobId(realMob).orElse(realMob.getType().name())
                 : realMob.getType().name();
@@ -113,12 +97,4 @@ implements Listener {
         }
     }
 
-    private boolean canDebugLog() {
-        long now = System.currentTimeMillis();
-        if (now - this.debugWindow > 1000L) {
-            this.debugWindow = now;
-            this.debugCount = 0;
-        }
-        return this.debugCount++ < this.config.getDebugRateLimit();
-    }
 }

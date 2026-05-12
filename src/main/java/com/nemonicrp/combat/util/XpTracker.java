@@ -1,6 +1,3 @@
-/*
- * Decompiled with CFR 0.152.
- */
 package com.nemonicrp.combat.util;
 
 import java.util.ArrayList;
@@ -10,9 +7,9 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class XpTracker {
-    private final ConcurrentHashMap<UUID, ConcurrentHashMap<UUID, Double>> damageMap = new ConcurrentHashMap();
-    private final ConcurrentHashMap<UUID, Long> timestampMap = new ConcurrentHashMap();
-    private int maxTrackedMobs;
+    private final ConcurrentHashMap<UUID, ConcurrentHashMap<UUID, Double>> damageMap = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<UUID, Long> timestampMap = new ConcurrentHashMap<>();
+    private volatile int maxTrackedMobs;
 
     public XpTracker(int maxTrackedMobs) {
         this.maxTrackedMobs = maxTrackedMobs;

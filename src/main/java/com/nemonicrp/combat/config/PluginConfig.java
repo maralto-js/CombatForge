@@ -1,13 +1,14 @@
 package com.nemonicrp.combat.config;
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.logging.Logger;
-import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 
 public class PluginConfig {
+
+    public static final double MOB_DAMAGE_EXPONENT    = 0.8;
+    public static final double XP_RATIO_EXPONENT      = 1.2;
+    public static final double PLAYER_DAMAGE_EXPONENT = 0.5;
+
     private final Logger logger;
     private volatile boolean mobDamageEnabled;
     private volatile boolean playerDamageEnabled;
@@ -32,7 +33,6 @@ public class PluginConfig {
     private volatile long mobLevelCacheMs;
     private volatile int maxTrackedMobs;
     private volatile int debugRateLimit;
-    private volatile Map<String, Integer> mythicMobXpTable = Collections.emptyMap();
 
     public PluginConfig(FileConfiguration config, Logger logger) {
         this.logger = logger;
@@ -63,17 +63,6 @@ public class PluginConfig {
         this.mobLevelCacheMs = config.getLong("performance.mob-level-cache-ms", 60000L);
         this.maxTrackedMobs = config.getInt("performance.max-tracked-mobs", 2000);
         this.debugRateLimit = config.getInt("performance.debug-rate-limit", 20);
-
-        Map<String, Integer> table = new HashMap<>();
-        ConfigurationSection mmSection = config.getConfigurationSection("mythic-mobs.mob-xp-table");
-        if (mmSection != null) {
-            for (String key : mmSection.getKeys(false)) {
-                int xp = mmSection.getInt(key, 500);
-                if (xp > 0) table.put(key, xp);
-            }
-        }
-        if (!table.containsKey("default")) table.put("default", 500);
-        this.mythicMobXpTable = Collections.unmodifiableMap(table);
 
         this.validate();
     }
@@ -132,16 +121,6 @@ public class PluginConfig {
 
     private void warn(String key, int value, int fallback) {
         this.logger.warning("[NemonicCombat] Config inválida: " + key + "=" + value + " — usando fallback " + fallback);
-    }
-
-    /**
-     * Retorna o XP base para um MythicMob pelo seu internalName.
-     * Usa 'default' como fallback se o mob não estiver listado.
-     */
-    public int getMythicMobXp(String internalName) {
-        Integer val = mythicMobXpTable.get(internalName);
-        if (val != null) return val;
-        return mythicMobXpTable.getOrDefault("default", 500);
     }
 
     public boolean isMobDamageEnabled() { return this.mobDamageEnabled; }

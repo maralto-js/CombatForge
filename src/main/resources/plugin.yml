@@ -10,7 +10,7 @@ commands:
   nemoniccombat:
     description: Gerencia o NemonicCombat
     permission: nemoniccombat.admin
-    usage: /nemoniccombat <reload|debug <on|off>|status|simulate <mobLv> <playerLv>>
+    usage: /nemoniccombat <reload|debug <on|off>|status [reset]|simulate <mobLv> <playerLv>>
     aliases: [ncombat]
 
 permissions:

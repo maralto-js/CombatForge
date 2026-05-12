@@ -4,6 +4,7 @@ import com.nemonicrp.combat.NemonicCombatPlugin;
 import com.nemonicrp.combat.config.PluginConfig;
 import com.nemonicrp.combat.hooks.MythicMobsHook;
 import com.nemonicrp.combat.util.CombatStats;
+import com.nemonicrp.combat.util.DebugRateLimiter;
 import com.nemonicrp.combat.util.LevelUtil;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -21,8 +22,7 @@ public class PlayerDamageListener implements Listener {
     private final NemonicCombatPlugin plugin;
     private final CombatStats stats;
     private final MythicMobsHook mythicHook;
-    private long debugWindow = 0L;
-    private int debugCount = 0;
+    private final DebugRateLimiter debugRateLimiter = new DebugRateLimiter();
 
     public PlayerDamageListener(PluginConfig config, NemonicCombatPlugin plugin, CombatStats stats, MythicMobsHook mythicHook) {
         this.config = config;
@@ -56,14 +56,14 @@ public class PlayerDamageListener implements Listener {
 
         int playerLevel = LevelUtil.getPlayerLevel(attacker);
         int mobLevel = LevelUtil.getMobLevel(victim);
-        if (playerLevel <= 1 || mobLevel <= 1) return;
+        if (playerLevel < 1 || mobLevel < 1) return;
 
-        double ratio = Math.pow((double) playerLevel / (double) mobLevel, 0.5);
+        double ratio = Math.pow((double) playerLevel / (double) mobLevel, PluginConfig.PLAYER_DAMAGE_EXPONENT);
         ratio = Math.max(config.getPlayerRatioMin(), Math.min(config.getPlayerRatioMax(), ratio));
         event.setDamage(event.getDamage() * ratio);
-        stats.playerHits.incrementAndGet();
+        stats.incrementPlayerHits();
 
-        if (config.isDebugDamagePlayer() && canDebugLog()) {
+        if (config.isDebugDamagePlayer() && debugRateLimiter.canLog(config.getDebugRateLimit())) {
             String mobName = (mythicHook != null && mythicHook.isMythicMob(victim))
                 ? mythicHook.getMythicMobId(victim).orElse(victim.getType().name())
                 : victim.getType().name();
@@ -74,12 +74,4 @@ public class PlayerDamageListener implements Listener {
         }
     }
 
-    private boolean canDebugLog() {
-        long now = System.currentTimeMillis();
-        if (now - debugWindow > 1000L) {
-            debugWindow = now;
-            debugCount = 0;
-        }
-        return debugCount++ < config.getDebugRateLimit();
-    }
 }

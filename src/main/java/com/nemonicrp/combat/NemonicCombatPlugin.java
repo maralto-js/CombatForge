@@ -1,6 +1,7 @@
 package com.nemonicrp.combat;
 
 import com.nemonicrp.combat.commands.CombatCommandHandler;
+import com.nemonicrp.combat.config.MobsConfig;
 import com.nemonicrp.combat.config.PluginConfig;
 import com.nemonicrp.combat.hooks.MythicMobsHook;
 import com.nemonicrp.combat.listeners.DeathListener;
@@ -8,8 +9,12 @@ import com.nemonicrp.combat.listeners.MobDamageListener;
 import com.nemonicrp.combat.listeners.PlayerDamageListener;
 import com.nemonicrp.combat.util.CombatStats;
 import com.nemonicrp.combat.util.LevelUtil;
+import com.nemonicrp.combat.util.XpFloatingTextHandler;
 import com.nemonicrp.combat.util.XpTracker;
+import java.io.File;
 import java.util.UUID;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Mob;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -23,13 +28,20 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class NemonicCombatPlugin extends JavaPlugin implements Listener {
 
     private PluginConfig cfg;
+    private MobsConfig mobsConfig;
     private XpTracker xpTracker;
     private CombatStats stats;
+    private DeathListener deathListener;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         cfg = new PluginConfig(getConfig(), getLogger());
+
+        saveResource("mobs.yml", false);
+        mobsConfig = new MobsConfig();
+        mobsConfig.reload(loadMobsYml(), getLogger());
+
         stats = new CombatStats();
         xpTracker = new XpTracker(cfg.getMaxTrackedMobs());
 
@@ -46,13 +58,20 @@ public final class NemonicCombatPlugin extends JavaPlugin implements Listener {
             getLogger().info("[NemonicCombat] MythicMobs não encontrado — modo vanilla.");
         }
 
+        boolean hasMMOCore = getServer().getPluginManager().getPlugin("MMOCore") != null;
+        if (!hasMMOCore) {
+            getLogger().warning("[NemonicCombat] MMOCore não encontrado — XP de kill não será distribuído!");
+        }
+
         PluginManager pm = getServer().getPluginManager();
         pm.registerEvents(new MobDamageListener(cfg, this, stats, mythicHook), this);
         pm.registerEvents(new PlayerDamageListener(cfg, this, stats, mythicHook), this);
-        pm.registerEvents(new DeathListener(cfg, xpTracker, this, stats, mythicHook), this);
+        XpFloatingTextHandler floatingText = new XpFloatingTextHandler(this);
+        deathListener = new DeathListener(cfg, mobsConfig, xpTracker, this, stats, mythicHook, floatingText);
+        pm.registerEvents(deathListener, this);
         pm.registerEvents(this, this);
 
-        CombatCommandHandler cmdHandler = new CombatCommandHandler(this, cfg, stats, xpTracker);
+        CombatCommandHandler cmdHandler = new CombatCommandHandler(this, cfg, mobsConfig, stats, xpTracker);
         PluginCommand cmd = getCommand("nemoniccombat");
         if (cmd != null) {
             cmd.setExecutor(cmdHandler);
@@ -75,6 +94,7 @@ public final class NemonicCombatPlugin extends JavaPlugin implements Listener {
     @Override
     public void onDisable() {
         getServer().getScheduler().cancelTasks((Plugin) this);
+        xpTracker.cleanupStale(0);
         LevelUtil.clearCaches();
         getLogger().info("NemonicCombat desativado.");
     }
@@ -88,14 +108,25 @@ public final class NemonicCombatPlugin extends JavaPlugin implements Listener {
      * Invalida o cache de nível e os dados de XP de mobs que saem do mundo
      * por qualquer motivo (morte, despawn natural, unload de chunk, etc.).
      */
+    public void clearMythicWarnings() {
+        deathListener.clearWarnedMythicIds();
+    }
+
     @EventHandler
     public void onEntityRemoveFromWorld(EntityRemoveFromWorldEvent e) {
         if (e.getEntity() instanceof Mob) {
             UUID id = e.getEntity().getUniqueId();
             LevelUtil.invalidateMobLevel(id);
             xpTracker.popDamage(id);
+            deathListener.invalidateMythicCache(id);
         }
     }
+
+    public FileConfiguration loadMobsYml() {
+        return YamlConfiguration.loadConfiguration(new File(getDataFolder(), "mobs.yml"));
+    }
+
+    public MobsConfig getMobsConfig() { return mobsConfig; }
 
     private void logStatus(String action) {
         getLogger().info("NemonicCombat " + action
