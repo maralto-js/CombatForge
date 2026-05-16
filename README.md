@@ -7,6 +7,7 @@ Sistema avançado de combate com XP progressivo integrado a MMOCore
 ![Java](https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
 ![Minecraft](https://img.shields.io/badge/Minecraft-62B47A?style=for-the-badge&logo=minecraft&logoColor=white)
 ![MMOCore](https://img.shields.io/badge/Integrado-MMOCore-blue?style=for-the-badge)
+![MythicMobs](https://img.shields.io/badge/Integrado-MythicMobs-blue?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
 
 </div>
