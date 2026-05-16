@@ -5,7 +5,7 @@
 Sistema de combate com scaling de dano e XP por nível integrado a MMOCore e MythicMobs
 
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
-![Minecraft](https://img.shields.io/badge/Minecraft-1.21.4-62B47A?style=for-the-badge&logo=minecraft&logoColor=white)
+![Minecraft](https://img.shields.io/badge/Minecraft-1.21.10-62B47A?style=for-the-badge&logo=minecraft&logoColor=white)
 ![MMOCore](https://img.shields.io/badge/Integrado-MMOCore-blue?style=for-the-badge)
 ![MythicMobs](https://img.shields.io/badge/Integrado-MythicMobs-blue?style=for-the-badge)
 ![NemonicOrb](https://img.shields.io/badge/Integrado-NemonicOrb-purple?style=for-the-badge)
