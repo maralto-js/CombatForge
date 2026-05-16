@@ -2,114 +2,119 @@
 
 <div align="center">
 
-Sistema avançado de combate com XP progressivo integrado a MMOCore
+Sistema de combate com scaling de dano e XP por nível integrado a MMOCore e MythicMobs
 
-![Java](https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
-![Minecraft](https://img.shields.io/badge/Minecraft-62B47A?style=for-the-badge&logo=minecraft&logoColor=white)
+![Java](https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
+![Minecraft](https://img.shields.io/badge/Minecraft-1.21.4-62B47A?style=for-the-badge&logo=minecraft&logoColor=white)
 ![MMOCore](https://img.shields.io/badge/Integrado-MMOCore-blue?style=for-the-badge)
 ![MythicMobs](https://img.shields.io/badge/Integrado-MythicMobs-blue?style=for-the-badge)
-![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
+![NemonicOrb](https://img.shields.io/badge/Integrado-NemonicOrb-purple?style=for-the-badge)
+![License](https://img.shields.io/badge/License-Propriet%C3%A1rio-red?style=for-the-badge)
 
 </div>
 
 ---
 
-## 🎯 O que é?
+## O que é?
 
-Sistema completo de combate para Minecraft que calcula ganho de XP baseado em **distância do spawn** e **level do jogador**. Integrado totalmente com **MMOCore**, com suporte a dano ranged vs melee, customizável para qualquer playstyle.
-
----
-
-## ⚔️ Funcionalidades Principais
-
-### 🎖️ XP Progressivo
-- 📍 **Ganho de XP por Distância:** Quanto mais longe do spawn, mais XP
-- 📊 **Escala por Level:** XP aumenta conforme seu level cresce
-- 🎯 **Rastreamento em Tempo Real:** Veja seu progresso enquanto caça
-
-### 💥 Sistema de Dano Avançado
-
-#### Jogador → Mob
-- 🗡️ **Dano Melee:** Customizável por arma/tipo
-- 🏹 **Dano Ranged:** Sistema separado para arcos e projecteis
-- ⚙️ **Modificadores:** Multiplique dano por level, equipamento, buffs
-
-#### Mob → Jogador
-- 🛡️ **Dano Recebido:** Totalmente configurável por tipo de mob
-- 📉 **Escala de Dificuldade:** Ajuste baseado em distância do spawn
-- 🎯 **Proteção por Armor:** Considera armadura do jogador
-
-### 🔧 Customização Total
-- ⚙️ **Config YAML:** Edite tudo sem tocar em código
-- 🎨 **Multiplicadores:** Ajuste dano, XP, cooldowns
-- 📍 **Zonas de Spawn:** Define raio de proteção e bônus de distância
+Plugin de combate para servidores RPG que escala **dano e XP com base no nível** do jogador e do mob. Integrado com MMOCore (níveis de jogador), MythicMobs (níveis e XP de mobs) e NemonicOrb (stats em arcos vanilla).
 
 ---
 
-## 📦 Requisitos
+## Funcionalidades
 
-- **Minecraft:** 1.21+
-- **Plugin:** [MMOCore]([https://www.spigotmc.org/resources/mmocore.2061/](https://www.spigotmc.org/resources/%E2%AD%90-mmocore-%E2%AD%90-classes-skills-levels-skill-trees-professions-mana-waypoints.70575/))
-- **Java:** 11+
+### XP por Nível
+- XP ganho por kill calculado pelo ratio `nivel_mob / nivel_jogador`
+- Quanto mais próximo do nível do mob, mais XP proporcional
+- XP customizável por tipo de mob via `mobs.yml`
+- Suporte a multiplicadores de elite por mob
 
----
+### Dano Jogador → Mob
+- Scaling por `(nivel_jogador / nivel_mob) ^ 0.5`, com clamp configurável
+- **Melee** processado em `LOWEST` — lê o `attack-damage` já aplicado pelo MMOItems como atributo Minecraft
+- **Ranged** processado em `HIGH` — depois do MythicLib aplicar os stats do item em `NORMAL`
+- Hit melee com arco ou crossbow na mão é cancelado automaticamente
+- **NemonicOrb:** stats do JSON `NEMONICORB_MODS` (attack-damage, weapon-damage, projectile-damage, elementais) somados ao dano da flecha antes do ratio — compensando o fato de que o `ElementalEffectListener` do NemonicOrb ignora projéteis
 
-## 🛠️ Instalação
+### Dano Mob → Jogador
+- Scaling por `(nivel_mob / nivel_jogador) ^ expoente`, com clamp configurável
+- Bases separadas para melee e ranged, ambas configuráveis
 
-1. Certifique-se que **MMOCore está instalado**
-2. Baixe o `.jar` do NemonicCombat
-3. Coloque em `plugins/`
-4. Reinicie: `/reload confirm`
-5. Edite `plugins/NemonicCombat/config.yml`
----
-## 📖 Como Usar
-
-Comandos Básicos
-
-/combatdebug on      → Ativar monitoramento de combate
-/combatdebug off     → Desativar
-/combatdebug stats   → Ver suas estatísticas
-/combatdebug reload  → Recarregar configs (OP)
+### Debug & Simulação
+- Logs com rate limiting configurável para não spammar console
+- Comando `/nemoniccombat simulate` simula dano e XP para qualquer combinação de níveis
 
 ---
 
-Exemplo de Stats
+## Requisitos
 
-========== COMBAT STATS ==========
-
-Distância do Spawn: 450 blocos
-Level: 25
-Total de Kills: 142
-
-XP Ganho (últimos 10 kills): 850 XP
-Dano Melee Médio: 12.5
-Dano Ranged Médio: 8.3
-
-Dano Recebido Total: 125
-Mobs Destruídos: 142
----
-## 🔐 Permissões
-
-nemonircombat.use:
-  description: Usar /combatdebug
-  default: true
-
-nemonircombat.admin:
-  description: Acesso total
-  default: op
-  
----
-
-## 🐛 Debug & Balanceamento
-
-Este plugin foi feito para admins que querem entender e balancear:
-
-📊 Veja exatamente quanto dano cada ataque faz
-📈 Rastreie ganho de XP em tempo real
-🎯 Ajuste multiplicadores sem reiniciar
-🔍 Identifique builds overpowered
+| Dependência | Obrigatório | Uso |
+|---|---|---|
+| Paper 1.21.4 | Sim | API base |
+| Java 21 | Sim | Compilação e runtime |
+| MythicLib 1.7.1+ | Sim | Leitura de stats de armas registradas |
+| PlaceholderAPI | Sim | Leitura de nível do jogador via MMOCore |
+| MMOCore | Sim | Provedor de níveis de jogador (via PAPI) |
+| MMOItems | Não | Stats de armas registradas (processados pelo MythicLib) |
+| MythicMobs 5.x | Não | Níveis de mobs customizados e XP por mob |
+| NemonicOrb | Não | Stats de orbs em arcos vanilla (`NEMONICORB_MODS`) |
 
 ---
 
-## 📄 Licença
-Este plugin é um software proprietário. É proibida a redistribuição, cópia, modificação ou uso sem autorização explícita do autor. A licença é concedida individualmente por servidor.
+## Instalação
+
+1. Instale as dependências obrigatórias
+2. Coloque o `.jar` em `plugins/`
+3. Reinicie o servidor
+4. Edite `plugins/NemonicCombat/config.yml` e `plugins/NemonicCombat/mobs.yml`
+5. Use `/nemoniccombat reload` para aplicar mudanças sem reiniciar
+
+---
+
+## Comandos
+
+Todos os comandos requerem a permissão `nemoniccombat.admin`.
+
+| Comando | Descrição |
+|---|---|
+| `/nemoniccombat reload` | Recarrega `config.yml` e `mobs.yml` |
+| `/nemoniccombat debug <on\|off>` | Ativa/desativa logs de debug (dano e XP) |
+| `/nemoniccombat status` | Exibe métricas de uptime, hits e XP distribuído |
+| `/nemoniccombat status reset` | Reseta as métricas |
+| `/nemoniccombat simulate <mobLv> <playerLv>` | Simula dano e XP para os níveis dados |
+
+### Exemplo de saída do `simulate`
+
+```
+[Simulate] Mob Lv.50 vs Player Lv.30
+  Mob→Player Melee : 60.0×1.40 = 84.0 dmg
+  Mob→Player Ranged: 20.0×1.40 = 28.0 dmg
+  Player→Mob ratio : ×0.78 (clamp 0.7–1.5)
+  XP ratio         : ×1.842 (clamp 0.25–3.0)
+  XP exemplos (base × xp-ratio × elite | cap 5000):
+    zombie    base=50  → 92 xp
+    enderman  base=200 → 368 xp
+    warden    base=500 ×2.0 → 1842 xp
+```
+
+### Logs de debug em combate
+
+```
+[NemoPDmg] Jogador Lv.30 -> Zombie Lv.50 | melee | ratio=0.78 | extra=0.0 | damage=6.2
+[NemoPDmg] Jogador Lv.30 -> Zombie Lv.50 | ranged | ratio=0.78 | extra=43.5 | damage=40.0
+[NemoMDmg] Zombie Lv.50 -> Jogador Lv.30 | melee | ratio=1.40 | damage=84.0
+```
+
+---
+
+## Permissões
+
+| Permissão | Padrão | Descrição |
+|---|---|---|
+| `nemoniccombat.admin` | OP | Acesso a todos os comandos |
+
+---
+
+## Licença
+
+Software proprietário. Redistribuição, cópia, modificação ou uso sem autorização explícita do autor são proibidos. A licença é concedida individualmente por servidor.
