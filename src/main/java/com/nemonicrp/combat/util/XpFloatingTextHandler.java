@@ -1,5 +1,6 @@
 package com.nemonicrp.combat.util;
 
+import com.nemonicrp.combat.config.PluginConfig;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -17,13 +18,24 @@ import org.joml.Vector3f;
 public final class XpFloatingTextHandler {
 
     private final Plugin plugin;
+    // Leitura dinâmica do config a cada spawn — garante que /nemoniccombat reload
+    // propaga mudanças em floating-text.on-xp-command sem precisar de restart.
+    // Fonte: Bukkit hot-reload contract — qualquer estado configurável que precise
+    // refletir mudanças em tempo real deve ser lido no momento do uso, não capturado
+    // como campo final no momento da construção do listener.
+    private final PluginConfig cfg;
 
-    public XpFloatingTextHandler(Plugin plugin) {
+    public XpFloatingTextHandler(Plugin plugin, PluginConfig cfg) {
         this.plugin = plugin;
+        this.cfg = cfg;
     }
 
     public void spawn(Location loc, int xp, double quality, String playerName) {
-        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "skrankupdate " + playerName);
+        String onXpCommand = cfg.getFloatingTextCommand();
+        if (onXpCommand != null && !onXpCommand.isBlank()) {
+            String cmd = onXpCommand.replace("{player}", playerName);
+            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
+        }
 
         World world = loc.getWorld();
         if (world == null) return;

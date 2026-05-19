@@ -64,9 +64,11 @@ public final class NemonicCombatPlugin extends JavaPlugin implements Listener {
         }
 
         PluginManager pm = getServer().getPluginManager();
-        pm.registerEvents(new MobDamageListener(cfg, this, stats, mythicHook), this);
+        pm.registerEvents(new MobDamageListener(cfg, mobsConfig, this, stats, mythicHook), this);
         pm.registerEvents(new PlayerDamageListener(cfg, this, stats, mythicHook), this);
-        XpFloatingTextHandler floatingText = new XpFloatingTextHandler(this);
+        // Passa cfg (não a string capturada) — leitura dinâmica garante que
+        // /nemoniccombat reload propaga mudanças em floating-text.on-xp-command.
+        XpFloatingTextHandler floatingText = new XpFloatingTextHandler(this, cfg);
         deathListener = new DeathListener(cfg, mobsConfig, xpTracker, this, stats, mythicHook, floatingText);
         pm.registerEvents(deathListener, this);
         pm.registerEvents(this, this);
@@ -104,10 +106,6 @@ public final class NemonicCombatPlugin extends JavaPlugin implements Listener {
         LevelUtil.invalidatePlayerLevel(e.getPlayer().getUniqueId());
     }
 
-    /**
-     * Invalida o cache de nível e os dados de XP de mobs que saem do mundo
-     * por qualquer motivo (morte, despawn natural, unload de chunk, etc.).
-     */
     public void clearMythicWarnings() {
         deathListener.clearWarnedMythicIds();
     }
@@ -119,6 +117,8 @@ public final class NemonicCombatPlugin extends JavaPlugin implements Listener {
             LevelUtil.invalidateMobLevel(id);
             xpTracker.popDamage(id);
             deathListener.invalidateMythicCache(id);
+            // FIX P1: limpar cache de nível do mob ao sair do mundo (morte, despawn, chunk unload)
+            deathListener.invalidateMobLevelCache(id);
         }
     }
 
