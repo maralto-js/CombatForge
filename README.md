@@ -2,6 +2,9 @@
 
 <div align="center">
 
+[![English](https://img.shields.io/badge/lang-English-2ea44f?style=for-the-badge)](README.md)
+[![Português](https://img.shields.io/badge/lang-Portugu%C3%AAs-6e7681?style=for-the-badge)](README.pt-BR.md)
+
 **Level-based combat scaling & XP engine for Minecraft RPG servers**
 
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
@@ -37,6 +40,34 @@ Free and open source (MIT). No paywall, no phone-home, no telemetry sent anywher
 - **Developer API** — a cancellable `CombatXpGainEvent` other plugins can hook.
 - **Per-world toggle** — disable everything in lobbies and hubs.
 - **Languages** — English, Portuguese and Spanish out of the box.
+
+---
+
+## What's new in 2.0.0
+
+**CombatForge was previously called NemonicCombat.** This release renames the project and opens it
+up — it is now free and MIT licensed, with no license check and no data leaving your server.
+
+Highlights:
+
+- **Free & open source** — the old per-server licensing is gone for good.
+- **Works with any RPG plugin** — XP delivery and level reading are fully configurable, so MMOCore
+  is no longer required. Vanilla-only servers work too.
+- **Player ranking** — all-time kills/XP leaderboard, `/combatforge ranking`, plus placeholders.
+- **LevelledMobs support** — mob levels read from the PersistentDataContainer.
+- **Multi-language** — English, Portuguese and Spanish.
+- **Developer API** — cancellable `CombatXpGainEvent`.
+- **Per-world toggle** and an **overlevel penalty** for starter zones.
+- **Slime/Magma Cube fix** — post-split swarms no longer hit as hard as the parent mob.
+
+### Upgrading from NemonicCombat
+
+1. Remove the old `NemonicCombat.jar` and drop in `CombatForge.jar`.
+2. On first start, `config.yml` and `mobs.yml` are **copied automatically** from
+   `plugins/NemonicCombat/` to `plugins/CombatForge/`. The old folder is left untouched as a backup.
+3. New config keys fall back to safe defaults — review them with `/combatforge status`.
+4. The command is now `/combatforge` (alias `/cforge`). The old `nemoniccombat.admin` permission is
+   still accepted, but migrate your groups to `combatforge.admin`.
 
 ---
 
