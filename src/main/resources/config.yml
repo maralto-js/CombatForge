@@ -1,48 +1,121 @@
-# NemonicCombat v1.3.0
-# Recarregar: /nemoniccombat reload
+# CombatForge — level-based combat scaling & XP engine
+# Reload in-game with: /combatforge reload
+
+# Language for command output and player-facing text: en | pt | es
+language: en
 
 # ── Feature toggles ───────────────────────────────────────────────────────────
 enable-mob-damage-scaling:    true
 enable-player-damage-scaling: true
 enable-xp-system:             true
 
-# ── Debug granular (false em produção) ───────────────────────────────────────
-# /nemoniccombat debug on/off alterna todos ao mesmo tempo
+# ── Granular debug (keep false in production) ─────────────────────────────────
+# /combatforge debug on/off toggles all of these at once
 debug:
-  damage-mob:    false   # [NemoDmg]  log por hit de mob→player
-  damage-player: false   # [NemoPDmg] log por hit de player→mob
-  xp:            false   # [NemoXP]   log por kill
-  cleanup:       false   # [Cleanup]  log de limpeza periódica
+  damage-mob:    false   # [CFDmg]  log per mob->player hit
+  damage-player: false   # [CFPDmg] log per player->mob hit
+  xp:            false   # [CFXP]   log per kill
+  cleanup:       false   # [Cleanup] periodic cleanup log
 
-# ── Balanceamento de dano mob -> player ───────────────────────────────────────
-# Melee  : ignora se GENERIC_ATTACK_DAMAGE base < 0.01 (Damage: 0.001 MythicMobs)
-#          → real: melee-base * clamp(ratio-min, melee-ratio-max, (mobLv/playerLv)^0.8)
-# Ranged : ranged-base * clamp(ratio-min, ranged-ratio-max, (mobLv/playerLv)^0.8)
-# Ranged cobre: flechas de mob, tridentes de mob, fireballs, ThrownPotion (bruxa)
-# NOTA: projéteis de player (skills de classe em PvP) são ignorados pelo MobDamageListener
+# ── Mob -> player damage scaling ──────────────────────────────────────────────
+# Melee : melee-base * clamp(ratio-min, melee-ratio-max, (mobLv/playerLv)^0.8)
+#         (skipped when the mob's base ATTACK_DAMAGE is < 0.01, e.g. Damage: 0.001)
+# Ranged: ranged-base * clamp(ratio-min, ranged-ratio-max, (mobLv/playerLv)^0.8)
+#         covers mob arrows, tridents, fireballs and thrown potions
 damage:
   melee-base:            60.0
   melee-ratio-max:        1.4
   ranged-base:           20.0
   ranged-ratio-max:       2.0
   ratio-min:              0.2
-  min-damage-threshold:   1.0  # filtra dano de qualquer tipo (melee e ranged) abaixo deste valor
-  player-ratio-min:       0.7  # clamp mínimo do scaling player→mob
-  player-ratio-max:       1.5  # clamp máximo do scaling player→mob
+  min-damage-threshold:   1.0  # ignore any incoming hit below this value
+  player-ratio-min:       0.7  # clamp floor of the player->mob scaling
+  player-ratio-max:       1.5  # clamp ceiling of the player->mob scaling
+  # The formula REPLACES the mob's original damage, so small slimes/magma cubes
+  # would hit as hard as the big one (a post-split swarm becomes a one-shot).
+  # Scale damage by size: big (4+)=100%, medium (2)=50%, small (1)=25%.
+  slime-size-scaling:    true
 
-# ── Balanceamento de XP ───────────────────────────────────────────────────────
-# XP = floor(base * clamp(ratio-min, ratio-max, (mobLv/playerLv)^1.2) * Q * prop)
+# ── Level source (universal integration) ──────────────────────────────────────
+# CombatForge reads player and mob levels from EXTERNAL sources so it works with
+# any RPG plugin without code changes.
+level:
+  # PlaceholderAPI placeholder that returns the player's level.
+  #   MMOCore:        "%mmocore_level%"
+  #   AureliumSkills: "%aureliumskills_power_level%"
+  #   No RPG plugin:  leave "" -> every player uses player-default
+  player-placeholder: "%mmocore_level%"
+  # Level used when the placeholder is missing, empty, or non-numeric
+  player-default: 1
+  # Mob level parsed from the name tag. Capture group 1 must be the number.
+  # Matches "[Lv.50]", "Lv. 50", "Lvl 50", "Level 50" (case-insensitive).
+  mob-nametag-pattern: "(?i)(?:lvl?|level)\\.?\\s*(\\d+)"
+  # Read mob level from the PersistentDataContainer "level" key.
+  # Compatible with plugins that store it there, e.g. LevelledMobs.
+  read-mob-pdc: true
+
+# ── XP delivery (universal) ───────────────────────────────────────────────────
+# mode decides HOW the calculated XP reaches the player:
+#   mmocore  -> MMOCore native API (PlayerData#giveExperience), fastest
+#   command  -> run give-command from console (works with ANY plugin)
+#   vanilla  -> vanilla Minecraft XP (player.giveExp)
+#   none     -> do not deliver (telemetry + floating text only)
+xp-delivery:
+  mode: mmocore
+  # Used when mode=command. {player} and {xp} are replaced.
+  #   AureliumSkills: "aureliumskills addxp {player} fighting {xp}"
+  #   MMOCore:        "mmocore admin exp give {player} main {xp}"
+  give-command: "mmocore admin exp give {player} main {xp}"
+
+# ── Worlds ────────────────────────────────────────────────────────────────────
+# Worlds where CombatForge does nothing (scaling and XP disabled), e.g. lobby.
+worlds:
+  disabled: []
+
+# ── Integrations ──────────────────────────────────────────────────────────────
+integrations:
+  # Adds NemonicOrb bow modifiers (NEMONICORB_MODS NBT) to player arrow damage.
+  # Server-specific; keep false unless you run NemonicOrb. Requires MythicLib.
+  nemonicorb-bow-stats: false
+
+# ── XP balancing ──────────────────────────────────────────────────────────────
+# XP = floor(base * clamp(ratio-min, ratio-max, (mobLv/playerLv)^ratio-exponent) * Q * prop)
 xp:
-  ratio-min:  0.25
+  ratio-min:  0.25   # XP floor for a mob far below the player
   ratio-max:  3.0
+  ratio-exponent: 1.2
   per-kill-min: 1
   per-kill-max: 5000
+  # Overlevel penalty: discourages high-level players from farming starter zones.
+  # Applied as a multiplier AFTER the normal ratio/quality calculation.
+  overlevel-penalty:
+    enabled:    true
+    threshold1: 10    # playerLv >= mobLv + threshold1 -> factor1
+    factor1:    0.25  # 25% of the calculated XP (10-14 levels above)
+    threshold2: 15    # playerLv >= mobLv + threshold2 -> factor2
+    factor2:    0.11  # 11% of the calculated XP (15+ levels above)
+
+# ── Anti-farm (diminishing returns) ───────────────────────────────────────────
+# Within a sliding window of `window-seconds`, each extra kill of the same mob
+# type reduces XP by `dr-decrement` (kill 1=100%, kill 6=75%, kill 16=25% floor).
+# The factor never drops below `dr-floor`.
+anti-farm:
+  enabled:        true
+  window-seconds: 600
+  dr-decrement:   0.05
+  dr-floor:       0.20
+
+# ── Floating text / post-kill ─────────────────────────────────────────────────
+# on-xp-command: console command run when the XP floating text is shown.
+#   {player} is replaced with the player name. Leave "" to disable (default).
+floating-text:
+  on-xp-command: ""
 
 # ── Performance ───────────────────────────────────────────────────────────────
 performance:
-  player-level-cache-ms: 3000   # TTL do cache de nível de player (ms) — 3s é suficiente em combate
-  mob-level-cache-ms:    60000  # TTL do cache de nível de mob (ms)
-  max-tracked-mobs:      2000   # cap do XpTracker (mobs rastreados simultâneos)
-  debug-rate-limit:      20     # max logs de debug por segundo por listener
+  player-level-cache-ms: 3000   # player level cache TTL (ms)
+  mob-level-cache-ms:    60000  # mob level cache TTL (ms)
+  max-tracked-mobs:      2000   # XpTracker cap (simultaneously tracked mobs)
+  debug-rate-limit:      20     # max debug logs per second per listener
 
-# XP de mobs (vanilla e MythicMobs) agora configurado em mobs.yml
+# Per-mob XP (vanilla and MythicMobs) is configured in mobs.yml

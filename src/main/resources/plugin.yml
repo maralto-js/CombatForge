@@ -1,19 +1,19 @@
-name: NemonicCombat
-version: 1.3.0
-main: com.nemonicrp.combat.NemonicCombatPlugin
+name: CombatForge
+version: 2.0.0
+main: com.combatforge.CombatForgePlugin
 api-version: '1.21'
-description: Sistema de combate RPG — NemonicRP
-authors: [NemonicRP]
-softdepend: [PlaceholderAPI, MythicMobs]
+description: Level-based combat scaling & XP engine for RPG servers
+authors: [maralto-js]
+softdepend: [PlaceholderAPI, MythicMobs, MMOCore, LevelledMobs, AureliumSkills]
 
 commands:
-  nemoniccombat:
-    description: Gerencia o NemonicCombat
-    permission: nemoniccombat.admin
-    usage: /nemoniccombat <reload|debug <on|off>|status [reset]|simulate <mobLv> <playerLv>>
-    aliases: [ncombat]
+  combatforge:
+    description: Gerencia o CombatForge
+    permission: combatforge.admin
+    usage: /combatforge <reload|debug <on|off>|status [reset]|top [xp|kills]|simulate <mobLv> <playerLv>>
+    aliases: [cforge]
 
 permissions:
-  nemoniccombat.admin:
-    description: Acesso total ao /nemoniccombat
+  combatforge.admin:
+    description: Acesso total ao /combatforge
     default: op

@@ -1,8 +1,21 @@
-# NemonicCombat — mobs.yml v1.0
-# Recarregar: /nemoniccombat reload
+# CombatForge — mobs.yml v2.0 (ex-NemonicCombat)
+# Recarregar: /combatforge reload
 #
 # elite-tier disponíveis: none | raro | elite | boss | evento
 # enabled: false → mob não concede XP ao morrer
+#
+# ── Multiplicadores de dano por mob (mob → player) ───────────────────────────
+# damage-melee-mult:  multiplier aplicado no dano melee  do mob → player (padrão: 1.0)
+# damage-ranged-mult: multiplier aplicado no dano ranged do mob → player (padrão: 1.0)
+#
+# Fórmula final: base × clamp(ratio) × damage-*-mult
+# Mobs SEM esses campos usam 1.0 → dano idêntico ao comportamento anterior.
+# Apenas configure nos mobs que precisam de personalização.
+#
+# Exemplos de uso:
+#   BLAZE:  { ..., damage-ranged-mult: 2.5 }   → fireballs mais perigosas
+#   WARDEN: { ..., damage-melee-mult:  4.5 }   → corpo a corpo devastador
+#   Boss MythicMob: { ..., damage-melee-mult: 3.0, damage-ranged-mult: 4.0 }
 
 # ── Detecção de elite por nome (fallback) ────────────────────────────────────
 # Verificado no nome plain-text quando o mob não tem elite-tier explícito.
@@ -30,27 +43,30 @@ vanilla:
   SKELETON:          { enabled: true,  base-xp:  150, elite-tier: none   }
   SPIDER:            { enabled: true,  base-xp:  380, elite-tier: none   }
   CREEPER:           { enabled: true,  base-xp:  150, elite-tier: none   }
-  ENDERMAN:          { enabled: true,  base-xp:  700, elite-tier: elite  }
+  ENDERMAN:          { enabled: true,  base-xp:  700, elite-tier: elite,  per-kill-max: 500 }
   WITCH:             { enabled: true,  base-xp:  450, elite-tier: elite  }
   HUSK:              { enabled: true,  base-xp:  300, elite-tier: none   }
   STRAY:             { enabled: true,  base-xp:  300, elite-tier: none   }
   DROWNED:           { enabled: true,  base-xp:  300, elite-tier: none   }
   CAVE_SPIDER:       { enabled: true,  base-xp:  380, elite-tier: none   }
-  WITHER_SKELETON:   { enabled: true,  base-xp: 1100, elite-tier: none   }
+  WITHER_SKELETON:   { enabled: true,  base-xp: 1100, elite-tier: none,  damage-melee-mult: 2.5, damage-ranged-mult: 2.9 }
   SLIME:             { enabled: true,  base-xp:  150, elite-tier: none   }
   PHANTOM:           { enabled: true,  base-xp:  600, elite-tier: none   }
-  BLAZE:             { enabled: true,  base-xp: 1000, elite-tier: none   }
+  BLAZE:             { enabled: true,  base-xp: 1000, elite-tier: none,  damage-melee-mult: 2.5, damage-ranged-mult: 2.9 }
   GHAST:             { enabled: true,  base-xp: 1000, elite-tier: none   }
-  MAGMA_CUBE:        { enabled: true,  base-xp:  700, elite-tier: none   }
+  # Nether = zona Lv.50: XP restaurado (cap 1200 ≈ valor cheio da fórmula).
+  # O farm é controlado por anti-farm (DR) + overlevel-penalty, não pelo cap;
+  # o hit-kill do enxame foi corrigido via damage.slime-size-scaling (config.yml).
+  MAGMA_CUBE:        { enabled: true,  base-xp:  700, elite-tier: none,   per-kill-max: 1200 }
   PIGLIN:            { enabled: true,  base-xp:  850, elite-tier: none   }
   ZOMBIFIED_PIGLIN:  { enabled: true,  base-xp:  850, elite-tier: none   }
   HOGLIN:            { enabled: true,  base-xp:  850, elite-tier: none   }
   ZOGLIN:            { enabled: true,  base-xp:  850, elite-tier: none   }
   VEX:               { enabled: true,  base-xp:  850, elite-tier: none   }
   GUARDIAN:          { enabled: true,  base-xp: 1500, elite-tier: none   }
-  ELDER_GUARDIAN:    { enabled: true,  base-xp: 1500, elite-tier: boss   }
+  ELDER_GUARDIAN:    { enabled: true,  base-xp: 1500, elite-tier: boss,  damage-melee-mult: 3.0, damage-ranged-mult: 3.5 }
   SHULKER:           { enabled: true,  base-xp: 1200, elite-tier: none   }
-  WARDEN:            { enabled: true,  base-xp: 1000, elite-tier: boss   }
+  WARDEN:            { enabled: true,  base-xp: 1000, elite-tier: boss,  damage-melee-mult: 4.5 }
   PILLAGER:          { enabled: true,  base-xp: 1200, elite-tier: none   }
   VINDICATOR:        { enabled: true,  base-xp: 1200, elite-tier: none   }
   RAVAGER:           { enabled: true,  base-xp: 1200, elite-tier: none   }
@@ -64,32 +80,35 @@ vanilla:
 # 'default' é o fallback para mobs não listados.
 mythic-mobs:
   # ── Goblins ─────────────────────────────────────────────────────────────────
-  Goblin_Warrior:              { enabled: true, base-xp:  120, elite-tier: none  }
-  Goblin_Assassin:             { enabled: true, base-xp:  150, elite-tier: none  }
-  Goblin_Archer:               { enabled: true, base-xp:  100, elite-tier: none  }
-  Goblin_Shaman:               { enabled: true, base-xp:  180, elite-tier: none  }
+  Goblin_Warrior:              { enabled: true, base-xp:  120, elite-tier: none,  damage-melee-mult: 0.5 }
+  Goblin_Assassin:             { enabled: true, base-xp:  150, elite-tier: none,  damage-melee-mult: 0.5 }
+  Goblin_Archer:               { enabled: true, base-xp:  100, elite-tier: none,  damage-melee-mult: 0.5, damage-ranged-mult: 0.5 }
+  Goblin_Shaman:               { enabled: true, base-xp:  180, elite-tier: none,  damage-melee-mult: 0.5, damage-ranged-mult: 0.5 }
   # ── Anões ───────────────────────────────────────────────────────────────────
   Dwarf_Knight:                { enabled: true, base-xp:  300, elite-tier: none  }
   Dwarf_Huntsman:              { enabled: true, base-xp:  250, elite-tier: none  }
   Dwarf_Cleric:                { enabled: true, base-xp:  350, elite-tier: none  }
-  Dwarf_Blacksmith:            { enabled: true, base-xp:  280, elite-tier: none  }
+  Dwarf_Blacksmith:            { enabled: true, base-xp: 2200, elite-tier: boss,  damage-melee-mult: 1.8 }
   # ── Dragões ─────────────────────────────────────────────────────────────────
   Terravore_Drake:             { enabled: true, base-xp:  800, elite-tier: elite }
   Skywhisper_Wyvern:           { enabled: true, base-xp: 1000, elite-tier: elite }
   Flarewing_Dragon:            { enabled: true, base-xp: 2000, elite-tier: boss  }
-  Celestial_Thunderlord:       { enabled: true, base-xp: 3000, elite-tier: boss  }
+  Flarewing_Dragon_Mini:       { enabled: true, base-xp: 4000, elite-tier: boss  }
+  Flarewing_Dragon_Boss:       { enabled: true, base-xp: 6000, elite-tier: boss,  damage-melee-mult: 2.0, damage-ranged-mult: 2.5 }
+  Celestial_Thunderlord:       { enabled: true, base-xp: 3000, elite-tier: boss,  damage-melee-mult: 3.5, damage-ranged-mult: 4.5, per-kill-max: 5000 }
   # ── Cripta (dungeon) ────────────────────────────────────────────────────────
   SkeletonWarrior:             { enabled: true, base-xp:  200, elite-tier: none  }
+  SkeletalKnight:              { enabled: true, base-xp:  250, elite-tier: none,  damage-melee-mult: 1.2 }
   Wraith:                      { enabled: true, base-xp:  250, elite-tier: none  }
   NecromancerApprentice:       { enabled: true, base-xp:  300, elite-tier: none  }
   GuardianSkeleton:            { enabled: true, base-xp:  220, elite-tier: none  }
-  SkeletonKing:                { enabled: true, base-xp: 2500, elite-tier: boss  }
+  SkeletonKing:                { enabled: true, base-xp: 2500, elite-tier: boss,  damage-melee-mult: 2.0 }
   # ── Zona 1 (bandidos/ruínas) ────────────────────────────────────────────────
-  NEMO_Z1_BandidoEspadachim:   { enabled: true, base-xp:  130, elite-tier: none  }
-  NEMO_Z1_BandidoArqueiro:     { enabled: true, base-xp:  110, elite-tier: none  }
-  NEMO_BOSS_CapitaoBandido:    { enabled: true, base-xp: 1500, elite-tier: boss  }
-  NEMO_Z1_GuardaRuina:         { enabled: true, base-xp:  150, elite-tier: none  }
-  NEMO_Z1_EspiritoRuina:       { enabled: true, base-xp:  180, elite-tier: none  }
-  NEMO_BOSS_GuardiaoDaRuina:   { enabled: true, base-xp: 1800, elite-tier: boss  }
+  NEMO_Z1_BandidoEspadachim:   { enabled: true, base-xp:  130, elite-tier: none,  damage-melee-mult: 0.6 }
+  NEMO_Z1_BandidoArqueiro:     { enabled: true, base-xp:  110, elite-tier: none,  damage-melee-mult: 0.6, damage-ranged-mult: 0.6 }
+  NEMO_BOSS_CapitaoBandido:    { enabled: true, base-xp: 1500, elite-tier: boss,  damage-melee-mult: 1.2 }
+  NEMO_Z1_GuardaRuina:         { enabled: true, base-xp:  150, elite-tier: none,  damage-melee-mult: 0.6 }
+  NEMO_Z1_EspiritoRuina:       { enabled: true, base-xp:  180, elite-tier: none,  damage-melee-mult: 0.6, damage-ranged-mult: 0.6 }
+  NEMO_BOSS_GuardiaoDaRuina:   { enabled: true, base-xp: 1800, elite-tier: boss,  damage-melee-mult: 1.5 }
   # ── Fallback para mobs não listados ─────────────────────────────────────────
   default:                     { enabled: true, base-xp:  500, elite-tier: none  }

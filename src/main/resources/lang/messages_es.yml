@@ -1,0 +1,46 @@
+# CombatForge — mensajes en Español
+# Formateado con MiniMessage (https://docs.advntr.dev/minimessage/format.html)
+
+prefix: "<gold>[CombatForge]</gold> "
+
+no-permission: "<red>No tienes permiso."
+usage: "<gold>/combatforge <gray>reload | debug on/off | status [reset] | top [xp/kills] | ranking [xp/kills] | simulate [nivelMob] [nivelJugador]"
+
+reloaded: "{prefix}<white>Recargado | mob-dmg={mobdmg} | player-dmg={pdmg} | xp={xp} | anti-farm={antifarm}"
+
+debug-usage: "<gold>Uso: <white>/combatforge debug on/off"
+debug-on: "{prefix}<white>Debug: <green>ACTIVADO <gray>(damage-mob, damage-player, xp, cleanup)"
+debug-off: "{prefix}<white>Debug: <red>DESACTIVADO <gray>(damage-mob, damage-player, xp, cleanup)"
+
+metrics-reset: "{prefix}<white>Métricas reiniciadas."
+status-header: "{prefix}<white>Estado:"
+status-uptime: "  <gray>Tiempo activo: <white>{h}h {m}m {s}s"
+status-toggles: "  <gray>mob-dmg: <white>{mobdmg} <gray>| player-dmg: <white>{pdmg} <gray>| xp: <white>{xp}"
+status-debug: "  <gray>debug: <white>mob={mob} player={player} xp={xp} cleanup={cleanup}"
+status-melee: "  <gray>Cuerpo a cuerpo: <white>base={base} max={max}"
+status-ranged: "  <gray>A distancia: <white>base={base} max={max}"
+status-metrics: "  <gray>Métricas: <white>mob-hits={mobhits} skipped={skipped} player-hits={phits}"
+status-kills: "  <gray>Kills: <white>{kills} <gray>| XP total: <white>{xp}"
+status-tracker: "  <gray>XpTracker: <white>{tracked}/{max} mobs"
+status-cache: "  <gray>LevelCache: <white>players={players} mobs={mobs}"
+status-farmguard: "  <gray>FarmGuard: <white>{windows} ventanas <gray>| Telemetría: <white>{types} tipos de mob hoy <gray>(/combatforge top)"
+
+top-empty: "{prefix}<gray>Ningún kill registrado hoy."
+top-header: "{prefix}<white>Top mobs de hoy por {by} <gray>(XP total: {total}):"
+top-line: "  <gray>{rank}. {color}{mob} <dark_gray>- <white>{kills} kills <gray>| <white>{xp} xp <gray>({color}{share}%<gray>)"
+top-by-kills: "kills"
+top-by-xp: "XP"
+
+ranking-empty: "{prefix}<gray>Aún no hay jugadores en el ranking."
+ranking-header: "{prefix}<white>Ranking del servidor por {by}:"
+ranking-line: "  <gray>{rank}. <white>{player} <dark_gray>- <white>{kills} kills <gray>| <white>{xp} xp"
+
+simulate-usage: "<gold>Uso: <white>/combatforge simulate [nivelMob] [nivelJugador]"
+simulate-header: "<gold>[Simulación] <white>Mob Lv.{mob} vs Jugador Lv.{player}"
+simulate-melee: "  <gray>Mob->Jugador C.a.C: <white>{base}x{ratio} = <yellow>{dmg} daño"
+simulate-ranged: "  <gray>Mob->Jugador Dist.: <white>{base}x{ratio} = <yellow>{dmg} daño"
+simulate-pratio: "  <gray>Ratio Jugador->Mob: <white>x{ratio} <gray>(clamp {min}-{max})"
+simulate-xpratio: "  <gray>Ratio de XP       : <white>x{ratio} <gray>(clamp {min}-{max})"
+simulate-examples: "  <gray>Ejemplos de XP <dark_gray>(prop=1.0 solo | base x xp-ratio x elite | cap {cap}):"
+simulate-example: "    <gray>{mob} <dark_gray>base={base}{elite} <gray>-> <yellow>{xp} xp"
+simulate-invalid: "<red>Números inválidos. Uso: /combatforge simulate [nivelMob] [nivelJugador]"
